@@ -46,5 +46,14 @@ RUN curl -sS https://getcomposer.org/installer -o /tmp/composer-setup.php \
 # Create a non-root user
 RUN useradd -m -u 1000 -s /bin/bash jon
 
+# Pre-create the mount points for the persistent named volumes (see docker-compose.yml)
+# owned by jon: Docker seeds an empty named volume with the image directory's ownership,
+# otherwise the volumes would be created root-owned and unwritable for the remote user.
+RUN mkdir -p /commandhistory /home/jon/.claude \
+    && touch /commandhistory/.bash_history \
+    && chown -R jon:jon /commandhistory /home/jon/.claude \
+    && echo 'export PROMPT_COMMAND="history -a${PROMPT_COMMAND:+; $PROMPT_COMMAND}"' >> /home/jon/.bashrc \
+    && echo 'export HISTFILE=/commandhistory/.bash_history' >> /home/jon/.bashrc
+
 # Set working directory
 WORKDIR /var/www/poetainos

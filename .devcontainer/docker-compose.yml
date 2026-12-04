@@ -3,8 +3,13 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+    environment:
+      # Keep all Claude Code state (incl. .claude.json) inside the persisted volume
+      CLAUDE_CONFIG_DIR: /home/jon/.claude
     volumes:
       - ../:/var/www/poetainos
+      - claude-config:/home/jon/.claude
+      - bash-history:/commandhistory
     depends_on:
       - mariadb
       - php
@@ -34,6 +39,8 @@ services:
 
 volumes:
   db-data:
+  claude-config:
+  bash-history:
 
 networks:
   network:
