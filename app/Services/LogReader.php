@@ -14,9 +14,18 @@ use Generator;
 class LogReader
 {
     /**
-     * Monolog's levels, least severe first.
+     * The admin panel's level filters, each with the Monolog levels it shows.
+     * Levels without a filter of their own join the nearest one, so every
+     * entry stays reachable through some filter.
+     *
+     * @var array<string, list<string>>
      */
-    public const LEVELS = ['debug', 'info', 'notice', 'warning', 'error', 'critical', 'alert', 'emergency'];
+    public const LEVEL_FILTERS = [
+        'error' => ['error', 'critical', 'alert', 'emergency'],
+        'warning' => ['warning'],
+        'info' => ['info', 'notice'],
+        'debug' => ['debug'],
+    ];
 
     /**
      * Logs whose files the admin panel may not clear, so the audit trail of
@@ -81,13 +90,14 @@ class LogReader
 
     /**
      * One page of entries, newest first, that end before the byte offset
-     * `$before` (the end of the file when null). Only entries at or above
-     * `$minimumLevel` and containing `$search` are returned. The page's own
+     * `$before` (the end of the file when null). Only entries whose level
+     * belongs to the `$levelFilter` (a key of LEVEL_FILTERS) and containing
+     * `$search` are returned. The page's own
      * `before` is where the next, older page starts, or null at the start of the file.
      *
      * @return array{entries: list<array{level: string|null, environment: string|null, date: string|null, message: string, details: string}>, before: int|null}
      */
-    public function entries(string $path, ?int $before = null, ?string $minimumLevel = null, ?string $search = null): array
+    public function entries(string $path, ?int $before = null, ?string $levelFilter = null, ?string $search = null): array
     {
         $handle = fopen($path, 'r');
 
@@ -118,7 +128,7 @@ class LogReader
 
             $entry = $this->entry($line, array_reverse($continuationLines));
 
-            if ((trim($line) !== '' || $continuationLines !== []) && $this->matches($entry, $minimumLevel, $search) === true) {
+            if ((trim($line) !== '' || $continuationLines !== []) && $this->matches($entry, $levelFilter, $search) === true) {
                 $entries[] = $entry;
             }
 
@@ -134,7 +144,7 @@ class LogReader
             $orphanLines = array_reverse($continuationLines);
             $entry = $this->entry((string) array_shift($orphanLines), $orphanLines);
 
-            if ($this->matches($entry, $minimumLevel, $search) === true) {
+            if ($this->matches($entry, $levelFilter, $search) === true) {
                 $entries[] = $entry;
             }
         }
@@ -220,14 +230,10 @@ class LogReader
     /**
      * @param  array{level: string|null, environment: string|null, date: string|null, message: string, details: string}  $entry
      */
-    private function matches(array $entry, ?string $minimumLevel, ?string $search): bool
+    private function matches(array $entry, ?string $levelFilter, ?string $search): bool
     {
-        if ($minimumLevel !== null) {
-            $severity = array_search($entry['level'], self::LEVELS, true);
-
-            if ($severity === false || $severity < array_search($minimumLevel, self::LEVELS, true)) {
-                return false;
-            }
+        if ($levelFilter !== null && in_array($entry['level'], self::LEVEL_FILTERS[$levelFilter] ?? [], true) === false) {
+            return false;
         }
 
         if ($search === null || $search === '') {

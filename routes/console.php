@@ -18,6 +18,7 @@ Schedule::command('aura:update')->dailyAt('04:00')->withoutOverlapping()->onOneS
 Schedule::command('karma:update')->dailyAt('04:15')->withoutOverlapping()->onOneServer();
 Schedule::command('sitemap:generate')->dailyAt('05:00')->withoutOverlapping()->onOneServer();
 Schedule::command('cache:prune-expired')->dailyAt('06:00')->withoutOverlapping()->onOneServer();
+Schedule::command('queue:prune-failed --hours=720')->dailyAt('06:15')->withoutOverlapping()->onOneServer();
 Schedule::command('writing:post-of-the-day')->dailyAt('13:00')->withoutOverlapping()->onOneServer();
 Schedule::command('threads:refresh-token')->weekly()->withoutOverlapping()->onOneServer();
 

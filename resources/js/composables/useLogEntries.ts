@@ -20,7 +20,7 @@ const SEARCH_DELAY_MS = 300
 
 /**
  * The entries of one log file for the admin log viewer, newest first,
- * filtered by minimum level and search text. Each page ends where the
+ * filtered by level and search text. Each page ends where the
  * next, older one starts (`before`), so older entries load on demand.
  */
 export function useLogEntries(initialFile: string) {

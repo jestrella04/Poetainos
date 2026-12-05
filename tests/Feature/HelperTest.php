@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Tag;
 use App\Models\Writing;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Str;
@@ -101,6 +102,18 @@ describe('slugify', function (): void {
         'awards' => ['Awards', 'awards-1'],
         'create' => ['Create', 'create-1'],
         'an ordinary title' => ['Autumn', 'autumn'],
+    ]);
+
+    it('falls back to the singular table name when the title has nothing to slug', function (string $title): void {
+        // Given
+        Tag::factory()->create(['slug' => 'tag']);
+
+        // Then
+        expect(slugify('tags', $title))->toBe('tag-1');
+    })->with([
+        'emoji' => ['🔥🔥'],
+        'punctuation' => ['!!!'],
+        'a hash' => ['#'],
     ]);
 });
 

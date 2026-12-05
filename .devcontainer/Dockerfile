@@ -29,7 +29,9 @@ RUN curl -fsSL https://deb.nodesource.com/setup_24.x | bash - \
 # Delegated to Playwright's own installer rather than a hand-picked apt list: it
 # detects the base image's distro/codename and resolves the correct package names
 # (which differ across Debian releases), instead of us hardcoding names that can
-# silently go stale.
+# silently go stale. The browser binary itself is downloaded by devcontainer.json's
+# postCreateCommand, with the project's locked Playwright version, so it matches the
+# version Pest's browser plugin runs instead of whatever @latest is at image build time.
 RUN npx --yes playwright@latest install-deps chromium
 
 # Install Inkscape CLI (used for SVG -> PNG/PDF conversion)

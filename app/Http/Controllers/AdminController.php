@@ -13,6 +13,7 @@ use App\Models\Tag;
 use App\Models\User;
 use App\Models\Writing;
 use App\Services\ActivityFeed;
+use App\Services\FailedJobs;
 use App\Services\LogReader;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -27,7 +28,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class AdminController extends Controller
 {
-    public function index(): Response
+    public function index(FailedJobs $failedJobs): Response
     {
         return Inertia::render('admin/PoAdminIndex', [
             'counters' => [
@@ -58,6 +59,10 @@ class AdminController extends Controller
                 'shelves' => [
                     'title' => __('Bookmarks'),
                     'count' => Shelf::count(),
+                ],
+                'failed_jobs' => [
+                    'title' => __('Failed jobs'),
+                    'count' => $failedJobs->count(),
                 ],
             ],
             'meta' => [
@@ -173,7 +178,7 @@ class AdminController extends Controller
         request()->validate([
             'file' => ['required', 'string'],
             'before' => ['nullable', 'integer', 'min:0'],
-            'level' => ['nullable', Rule::in(LogReader::LEVELS)],
+            'level' => ['nullable', Rule::in(array_keys(LogReader::LEVEL_FILTERS))],
             'search' => ['nullable', 'string', 'max:200'],
         ]);
 
@@ -222,6 +227,29 @@ class AdminController extends Controller
                 ->orderByRaw('CASE WHEN closed_at IS NULL THEN 0 ELSE 1 END')
                 ->latest()
                 ->orderByDesc('id'),
+        );
+    }
+
+    /**
+     * @return Response|Paginator<int, array{uuid: string, name: string|null, connection: string, queue: string, failed_at: Carbon, message: string, details: string}>
+     */
+    public function failedJobs(FailedJobs $failedJobs): Response|Paginator
+    {
+        request()->validate([
+            'queue' => ['nullable', 'string', 'max:255'],
+            'search' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        return $this->paginatedPage(
+            fn (): Paginator => $failedJobs->page(request('queue'), request('search'), $this->perPage),
+            'admin/PoAdminFailedJobs',
+            [
+                'meta' => [
+                    'title' => getPageTitle([__('Failed jobs'), __('Administration')]),
+                ],
+                'queues' => fn (): array => $failedJobs->queues(),
+            ],
+            recordsProp: null,
         );
     }
 

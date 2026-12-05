@@ -27,8 +27,13 @@ function slugify(string $table, string $title, string $column = 'slug', string $
     // Slugs that would be swallowed by a static route such as /writings/random
     $reserved = ['create', 'edit', 'delete', 'store', 'random', 'awards', 'query'];
 
-    // Normalize the title
+    // Normalize the title. A title with nothing transliterable (emoji, punctuation)
+    // slugs to an empty string, which no route can be generated from.
     $slug = Str::of($title)->slug($separator)->toString();
+
+    if ($slug === '') {
+        $slug = Str::singular($table);
+    }
 
     // Get any slug that could possibly be related.
     // This cuts the queries down by doing it once.
