@@ -3,8 +3,8 @@
 use App\Jobs\RecalculateAura;
 use App\Notifications\QueueJobFailed;
 use Illuminate\Console\Scheduling\Schedule;
-use Illuminate\Contracts\Queue\Job;
 use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
@@ -35,17 +35,16 @@ function createFailedJob(string $queue = 'default', string $exception = 'Runtime
         'job' => 'Illuminate\\Queue\\CallQueuedHandler@call',
         'data' => ['commandName' => RecalculateAura::class, 'command' => serialize(new RecalculateAura)],
         ...$payload,
-    ]), new RuntimeException($exception));
+    ], JSON_THROW_ON_ERROR), new RuntimeException($exception));
 
     return $uuid;
 }
 
 function jobFailedEvent(): JobFailed
 {
-    $job = Mockery::mock(Job::class);
-    $job->allows('resolveName')->andReturn('App\\Jobs\\RecalculateAura');
+    $payload = json_encode(['job' => 'Illuminate\\Queue\\CallQueuedHandler@call', 'displayName' => 'App\\Jobs\\RecalculateAura'], JSON_THROW_ON_ERROR);
 
-    return new JobFailed('database', $job, new RuntimeException('Boom'));
+    return new JobFailed('database', new SyncJob(app(), $payload, 'database', 'default'), new RuntimeException('Boom'));
 }
 
 describe('the admin failed jobs page', function (): void {
@@ -286,9 +285,9 @@ it('prunes failed jobs older than thirty days every day', function (): void {
     $events = collect(app(Schedule::class)->events());
 
     // When
-    $prune = $events->first(fn ($event): bool => str_contains($event->command, 'queue:prune-failed'));
+    $prune = $events->first(fn ($event): bool => $event->command !== null && str_contains($event->command, 'queue:prune-failed'));
 
     // Then
     expect($prune)->not->toBeNull()
-        ->and($prune->command)->toContain('--hours=720');
+        ->and($prune?->command)->toContain('--hours=720');
 });
