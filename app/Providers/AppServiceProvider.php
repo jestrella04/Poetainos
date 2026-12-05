@@ -3,9 +3,12 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Services\FailedJobAlerter;
 use App\Services\SiteSettings;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -30,6 +33,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->make(SiteSettings::class)->load();
 
         $this->configureRateLimiting();
+
+        Event::listen(JobFailed::class, [FailedJobAlerter::class, 'handle']);
 
         // Every form that sets a password (registration, reset) applies the same policy
         Password::defaults(fn (): Password => Password::min(8)->rules(['regex:'.User::PASSWORD_PATTERN]));

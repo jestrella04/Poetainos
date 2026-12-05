@@ -7,6 +7,7 @@ use App\Http\Controllers\CommentsController;
 use App\Http\Controllers\ComplaintsController;
 use App\Http\Controllers\ContactsController;
 use App\Http\Controllers\ExploreController;
+use App\Http\Controllers\FailedJobsController;
 use App\Http\Controllers\LikesController;
 use App\Http\Controllers\PagesController;
 use App\Http\Controllers\PendingEmailController;
@@ -48,6 +49,7 @@ Route::middleware(['auth', 'admin', RecordAdminActions::class])->prefix('admin')
     Route::get('complaints', [AdminController::class, 'complaints'])->name('complaints');
     Route::get('activity', [AdminController::class, 'activity'])->name('activity');
     Route::get('analytics', [AdminController::class, 'analytics'])->name('analytics');
+    Route::get('failed-jobs', [AdminController::class, 'failedJobs'])->name('failed-jobs');
 
     Route::put('settings', [SettingsController::class, 'update'])->name('settings.edit');
     Route::post('categories', [CategoriesController::class, 'store'])->name('categories.store');
@@ -55,6 +57,8 @@ Route::middleware(['auth', 'admin', RecordAdminActions::class])->prefix('admin')
     Route::post('pages', [PagesController::class, 'store'])->name('pages.store');
     Route::put('pages/{page}', [PagesController::class, 'update'])->name('pages.update');
     Route::put('complaints/{complaint}/close', [ComplaintsController::class, 'close'])->name('complaints.close');
+    Route::post('failed-jobs/retry', [FailedJobsController::class, 'retryAll'])->name('failed-jobs.retry-all');
+    Route::post('failed-jobs/{uuid}/retry', [FailedJobsController::class, 'retry'])->whereUuid('uuid')->name('failed-jobs.retry');
 
     Route::delete('categories/{category}', [CategoriesController::class, 'destroy'])->name('categories.destroy');
     Route::delete('tags/{tag}', [TagsController::class, 'destroy'])->name('tags.destroy');
@@ -62,6 +66,8 @@ Route::middleware(['auth', 'admin', RecordAdminActions::class])->prefix('admin')
     Route::delete('users/{user}', [UsersController::class, 'destroy'])->middleware('password.confirm')->name('users.destroy');
     Route::delete('writings/{writing}', [WritingsController::class, 'destroy'])->name('writings.destroy');
     Route::delete('logs/{file}', [AdminController::class, 'clearLog'])->where('file', '[\w.\-]+\.log')->name('logs.clear');
+    Route::delete('failed-jobs', [FailedJobsController::class, 'destroyAll'])->name('failed-jobs.destroy-all');
+    Route::delete('failed-jobs/{uuid}', [FailedJobsController::class, 'destroy'])->whereUuid('uuid')->name('failed-jobs.destroy');
 });
 
 /* Non public routes */

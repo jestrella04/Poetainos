@@ -11,14 +11,14 @@ afterEach(function (): void {
  *
  * @return list<array{level: string|null, environment: string|null, date: string|null, message: string, details: string}>
  */
-function allLogEntries(string $path, ?string $minimumLevel = null, ?string $search = null): array
+function allLogEntries(string $path, ?string $levelFilter = null, ?string $search = null): array
 {
     $reader = new LogReader;
     $entries = [];
     $before = null;
 
     do {
-        $page = $reader->entries($path, $before, $minimumLevel, $search);
+        $page = $reader->entries($path, $before, $levelFilter, $search);
         $entries = [...$entries, ...$page['entries']];
         $before = $page['before'];
     } while ($before !== null);
@@ -117,10 +117,12 @@ describe('entries', function (): void {
             ->and(array_unique(array_column($entries, 'details')))->toBe(['#0 trace line']);
     });
 
-    it('keeps only entries at or above the requested level', function (): void {
+    it('keeps only the entries whose level belongs to the requested filter', function (string $levelFilter, array $expectedMessages): void {
         // Given
         $log = implode("\n", [
             logLine('debug', 'debug entry'),
+            logLine('info', 'info entry'),
+            logLine('notice', 'notice entry'),
             logLine('warning', 'warning entry'),
             logLine('error', 'error entry'),
             logLine('critical', 'critical entry'),
@@ -128,11 +130,16 @@ describe('entries', function (): void {
         useTemporaryLogs(['laravel.log' => $log]);
 
         // When
-        $entries = allLogEntries(storage_path('logs/laravel.log'), minimumLevel: 'error');
+        $entries = allLogEntries(storage_path('logs/laravel.log'), levelFilter: $levelFilter);
 
         // Then
-        expect(array_column($entries, 'message'))->toBe(['critical entry', 'error entry']);
-    });
+        expect(array_column($entries, 'message'))->toBe($expectedMessages);
+    })->with([
+        'error' => ['error', ['critical entry', 'error entry']],
+        'warning' => ['warning', ['warning entry']],
+        'info' => ['info', ['notice entry', 'info entry']],
+        'debug' => ['debug', ['debug entry']],
+    ]);
 
     it('keeps only entries whose message or details contain the search text, ignoring case', function (): void {
         // Given

@@ -97,6 +97,13 @@ const { mdAndDown } = useDisplay()
         />
 
         <po-list-item
+          :href="route('admin.failed-jobs')"
+          prepend-icon="fas fa-triangle-exclamation"
+          :title="$t('admin.failed-jobs')"
+          inertia
+        />
+
+        <po-list-item
           :href="route('admin.analytics')"
           prepend-icon="fas fa-chart-pie"
           :title="$t('admin.analytics')"

@@ -172,13 +172,20 @@ class SocialAuthController extends Controller
     {
         $nickname = trim((string) $social->getNickname());
         $source = $nickname !== '' ? $nickname : (string) strstr($email, '@', true);
+        $randomUsername = 'user_'.Str::lower(Str::random(8));
+
+        // Checked up front because slugify() swaps an empty slug for the table name ("user").
+        if (Str::slug($source, '_') === '') {
+            return $randomUsername;
+        }
+
         $username = mb_substr(slugify('users', $source, 'username', '_'), 0, self::MAX_USERNAME_LENGTH);
 
         if (preg_match(User::USERNAME_PATTERN, $username) === 1 && User::where('username', $username)->doesntExist()) {
             return $username;
         }
 
-        return 'user_'.Str::lower(Str::random(8));
+        return $randomUsername;
     }
 
     /**
