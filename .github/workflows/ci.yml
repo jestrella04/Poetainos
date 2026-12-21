@@ -18,6 +18,8 @@ env:
 jobs:
   php-quality:
     name: PHP lint & static analysis
+    # A PR from dev or master tests the same commit its push run already covers, so PR runs are kept for other branches only.
+    if: &is-unique-run github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository || !contains(fromJSON('["dev", "master"]'), github.head_ref)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -43,6 +45,7 @@ jobs:
 
   frontend-quality:
     name: Frontend lint, types & Vitest
+    if: *is-unique-run
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -85,6 +88,7 @@ jobs:
 
   php-tests:
     name: Pest (${{ matrix.name }})
+    if: *is-unique-run
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
